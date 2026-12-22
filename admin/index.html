@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zambak Log</title>
+<style>
+:root{--bg:#15130c;--card:#201c10;--line:#3a3319;--tx:#f3ead0;--mu:#a89c6c;--gold:#f5c518;--red:#e0624a;--grn:#8fc46a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,sans-serif}
+header{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:18px;margin:0;color:var(--gold);font-weight:600}
+main{padding:18px;max-width:1200px;margin:auto}
+h2{font-size:14px;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;margin:24px 0 8px;font-weight:600}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mu);font-weight:500;font-size:12px}
+tr:last-child td{border-bottom:0}
+tr.sel{background:#2b2512}
+.pip{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:3px;background:var(--gold)}
+.pip.off{background:transparent;border:1px solid var(--mu)}
+.tag{padding:2px 8px;border-radius:99px;font-size:12px}
+.ok{background:#27391a;color:var(--grn)}.dead{background:#4a2018;color:var(--red)}.warn{background:#3d3412;color:var(--gold)}
+button,input{font:inherit;border-radius:6px;border:1px solid var(--line);background:#2a2412;color:var(--tx);padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--gold)}
+button.pri{background:var(--gold);color:#241d00;border-color:var(--gold);font-weight:600}
+td.act button{margin-right:4px}
+.mu{color:var(--mu)}
+.log td{font-size:13px}
+#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;z-index:9}
+.right{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#msg{color:var(--red);min-height:18px}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>Zambak Log</h1>
+  <input id="url" placeholder="Supabase Project URL (https://xxxx.supabase.co)" autocomplete="off" style="width:320px">
+  <input id="anon" placeholder="Supabase anon public anahtarı" autocomplete="off" style="width:320px">
+  <input id="key" type="password" placeholder="Admin anahtarı" autocomplete="off" style="width:320px">
+  <button class="pri" id="go">Giriş</button>
+  <div id="msg"></div>
+</div>
+<header>
+  <h1>🌼 Zambak Log</h1>
+  <span class="mu" id="clock"></span>
+  <div class="right">
+    <span class="mu">TEST zaman:</span>
+    <button data-h="6">+6 sa</button><button data-h="24">+1 gün</button><button data-h="72">+3 gün</button><button data-r="1">sıfırla</button>
+    <button id="logout">Çıkış</button>
+  </div>
+</header>
+<main>
+  <h2>Kullanıcılar</h2>
+  <div class="scroll"><table id="users"><thead><tr><th>E-posta</th><th>Can</th><th>Durum</th><th>Son sulama</th><th>Bugün</th><th>Son görülme</th><th>İşlem</th></tr></thead><tbody></tbody></table></div>
+  <h2 id="logTitle">Log</h2>
+  <div class="scroll"><table class="log" id="log"><thead><tr><th>Zaman</th><th>Kişi</th><th>Olay</th><th>Detay</th></tr></thead><tbody></tbody></table></div>
+</main>
+<script>
+let KEY = sessionStorage.getItem('zk') || '';
+let sel = '';
+let SHIFT = 0;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let SB_URL = localStorage.getItem('zb_url') || '', SB_ANON = localStorage.getItem('zb_anon') || '';
+async function rpc(fn, args) {
+  const r = await fetch(SB_URL.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON },
+    body: JSON.stringify(args)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { showLogin('Supabase hatası: ' + (j.message || r.status)); throw new Error('rpc'); }
+  if (j && j.error === 'unauthorized') { showLogin('Admin anahtarı yanlış (veya SQL\'de değiştirilmemiş)'); throw new Error('401'); }
+  return j;
+}
+// Eski API arayüzü: path -> Supabase fonksiyonu
+async function api(path, body) {
+  if (path === 'summary') return rpc('zm_admin_summary', { p_key: KEY });
+  if (path.indexOf('log') === 0) {
+    const q = new URLSearchParams(path.split('?')[1] || '');
+    return rpc('zm_admin_log', { p_key: KEY, p_email: q.get('email') || '', p_limit: +q.get('limit') || 200 });
+  }
+  if (path === 'shift') return rpc('zm_admin_shift', { p_key: KEY, p_hours: body.hours || 0, p_reset: !!body.reset });
+  return rpc('zm_admin_act', { p_key: KEY, p_email: body.email, p_action: path });
+}
+function showLogin(m) { $('#login').style.display = 'flex'; $('#msg').textContent = m || ''; }
+const fmt = (ts) => ts ? new Date(ts).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const LBL = { signup: 'Kayıt', login: 'Giriş', water: 'Sulama', life_added: 'Can eklendi', life_lost: 'Can kaybı', died: 'Çiçek öldü', restart: 'Yeniden başladı', time_shift: 'Test zaman kaydırma' };
+function detail(e) {
+  if (e.type === 'water') return e.by === 'admin' ? 'admin sulattı' : 'kullanıcı sulattı';
+  if (e.type === 'life_added') return '+' + (e.n || 1) + ' (' + (e.by || 'admin') + ')';
+  if (e.type === 'life_lost') return 'kalan can: ' + e.lives;
+  if (e.type === 'restart') return e.by === 'admin' ? 'admin' : 'kullanıcı';
+  if (e.type === 'time_shift') return 'toplam ' + Math.round((e.shiftMs || 0) / 3600000) + ' sa';
+  return '';
+}
+async function load() {
+  if (!KEY) return;
+  const [s, l] = await Promise.all([api('summary'), api('log?limit=300' + (sel ? '&email=' + encodeURIComponent(sel) : ''))]);
+  $('#login').style.display = 'none';
+  SHIFT = s.shiftMs;
+  $('#clock').textContent = 'Sunucu saati: ' + fmt(s.now) + (s.shiftMs ? ' (TEST kaydırma ' + Math.round(s.shiftMs / 3600000) + ' sa)' : '');
+  const tb = $('#users tbody');
+  tb.innerHTML = s.users.map((u) => {
+    let pips = '';
+    for (let i = 0; i < Math.max(s.maxLives, u.lives); i++) pips += '<span class="pip' + (i < u.lives ? '' : ' off') + '"></span>';
+    const st = u.dead ? '<span class="tag dead">öldü</span>' : (u.lives < s.maxLives ? '<span class="tag warn">solgun</span>' : '<span class="tag ok">canlı</span>');
+    return '<tr data-e="' + esc(u.email) + '" class="' + (u.email === sel ? 'sel' : '') + '"><td>' + esc(u.email) + '</td><td>' + pips + ' <span class="mu">' + u.lives + '</span></td><td>' + st + '</td><td>' + fmt(u.lastWater) + '</td><td>' + (u.wToday ? '✔' : '—') + '</td><td>' + fmt(u.lastSeen) + '</td><td class="act"><button data-a="water">Sula</button><button data-a="life">+ Can</button><button data-a="restart">Yeniden başlat</button></td></tr>';
+  }).join('') || '<tr><td colspan="7" class="mu">Henüz kullanıcı yok</td></tr>';
+  $('#logTitle').textContent = 'Log' + (sel ? ' — ' + sel + ' (filtre: satıra tekrar tıkla)' : ' — hepsi');
+  $('#log tbody').innerHTML = l.events.map((e) => '<tr><td>' + fmt(e.ts) + '</td><td>' + esc(e.email) + '</td><td>' + (LBL[e.type] || e.type) + '</td><td class="mu">' + esc(detail(e)) + '</td></tr>').join('') || '<tr><td colspan="4" class="mu">Kayıt yok</td></tr>';
+}
+$('#users').addEventListener('click', async (ev) => {
+  const tr = ev.target.closest('tr[data-e]'); if (!tr) return;
+  const email = tr.dataset.e, a = ev.target.dataset.a;
+  if (a) {
+    if (a === 'restart' && !confirm(email + ' için çiçek sıfırlansın mı?')) return;
+    const r = await api(a, { email });
+    if (r.error === 'already') alert('Bugün zaten sulanmış.');
+    else if (r.error === 'dead') alert('Çiçek ölü; önce + Can ver veya yeniden başlat.');
+  } else sel = sel === email ? '' : email;
+  load();
+});
+document.querySelectorAll('[data-h]').forEach((b) => b.onclick = async () => { await api('shift', { hours: +b.dataset.h }); load(); });
+document.querySelector('[data-r]').onclick = async () => { await api('shift', { reset: true }); load(); };
+$('#logout').onclick = () => { sessionStorage.removeItem('zk'); KEY = ''; showLogin(''); };
+$('#go').onclick = () => { SB_URL = $('#url').value.trim(); SB_ANON = $('#anon').value.trim(); localStorage.setItem('zb_url', SB_URL); localStorage.setItem('zb_anon', SB_ANON); KEY = $('#key').value; sessionStorage.setItem('zk', KEY); load().catch(() => {}); };
+$('#url').value = SB_URL; $('#anon').value = SB_ANON;
+$('#key').onkeydown = (e) => { if (e.key === 'Enter') $('#go').click(); };
+if (KEY && SB_URL) load().catch(() => {}); else showLogin('');
+setInterval(() => { if (KEY && !document.hidden) load().catch(() => {}); }, 10000);
+</script>
+</body>
+</html>
