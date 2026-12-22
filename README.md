@@ -17,6 +17,8 @@ Tablolar disaridan kapali; uygulama sadece fonksiyonlari cagirir. Admin sifresi 
 (Ucretsiz projeler uzun sure kullanilmazsa duraklatilabilir; Supabase panelinden tek tikla geri acilir.)
 
 ## 2) Uygulama
+**Hazir APK:** `apk/zambak.apk` (GitHub'da dosyayi ac > Download). Telefonda dogrudan indirme: https://github.com/eg3hxd/Zambak-fl/raw/main/apk/zambak.apk
+
 `mobile/www/config.js` icine URL ve anon anahtari yaz. APK:
 - GitHub: repoya yukle > Actions > "Build APK" > Run workflow > `zambak-apk` artifact'i (app-debug.apk).
 - Bilgisayar: Android Studio + JDK 17, `cd mobile && sh build-apk.sh`.
