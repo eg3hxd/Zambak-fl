@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Zambak</title>
+<title>Flower</title>
 <style>
 :root{--gold:#f2c230;--gold2:#ffe58a;--dim:#4a4120;--ink:#d9cf9a;--water:#7cc4ff;--bad:#e0763a}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -42,6 +42,21 @@ html,body{height:100%;background:#000;color:var(--ink);font-family:ui-monospace,
 .lbox button:disabled{opacity:.5}
 #loginErr{min-height:16px;font-size:12px;color:var(--bad)}
 .lbox details{font-size:11px;color:#7a7048;text-align:left}.lbox details input{margin-top:8px;font-size:12px}
+#picker{position:absolute;left:0;right:0;bottom:0;display:none;pointer-events:none;z-index:18;padding:0 14px 16px}
+#picker.open{display:block}
+.pbox{pointer-events:auto;background:#0b0a05ee;border:1px solid #3b3217;border-radius:18px;padding:14px;text-align:center}
+#pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0}
+#pgrid button{border:1px solid #3b3217;background:#15120a;color:var(--gold2);font:inherit;font-size:11px;padding:9px 2px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:5px}
+#pgrid button i{width:20px;height:20px;border-radius:50%;display:block}
+#pgrid button.on{border-color:var(--gold);background:#2a2200}
+#pickBtn{width:100%;padding:13px;border-radius:99px;border:1px solid var(--gold);background:#2a2200;color:var(--gold2);font:inherit;font-size:14px;letter-spacing:.12em}
+#pickBtn:disabled{opacity:.5}
+#pickErr{min-height:14px;font-size:12px;color:var(--bad);margin-top:6px}
+#note{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#000a;pointer-events:auto;z-index:22;padding:28px}
+#note.open{display:flex}
+.nbox{max-width:320px;background:#0b0a05f5;border:1px solid var(--gold);border-radius:18px;padding:20px;text-align:center}
+.nbox p{margin:10px 0 16px;font-size:15px;line-height:1.45;color:var(--gold2);white-space:pre-wrap}
+.nbox button{padding:11px 26px;border-radius:99px;border:1px solid var(--gold);background:#2a2200;color:var(--gold2);font:inherit;letter-spacing:.12em}
 </style>
 </head>
 <body>
@@ -50,7 +65,7 @@ html,body{height:100%;background:#000;color:var(--ink);font-family:ui-monospace,
 
   <div id="top" class="layer">
     <div>
-      <div class="brand">zambak</div>
+      <div class="brand">flower</div>
       <div id="day">GÜN 1</div>
     </div>
     <div style="text-align:right">
@@ -71,10 +86,19 @@ html,body{height:100%;background:#000;color:var(--ink);font-family:ui-monospace,
       </div>
     </div>
   </div>
+  <div id="picker" class="layer">
+    <div class="pbox">
+      <div class="brand" style="font-size:16px">çiçeğini seç</div>
+      <div id="pgrid"></div>
+      <button id="pickBtn">BU ÇİÇEĞİ SEÇ</button>
+      <div id="pickErr"></div>
+    </div>
+  </div>
+  <div id="note" class="layer"><div class="nbox"><div class="brand" style="font-size:13px">mesaj</div><p id="noteText"></p><button id="noteOk">TAMAM</button></div></div>
   <div id="login" class="layer">
     <div class="lbox">
-      <div class="brand" style="font-size:18px">zambak</div>
-      <p>Zambağın seni e-postanla tanır.<br>3 canın var: sulamayı unutursan her gün 1 can gider.</p>
+      <div class="brand" style="font-size:18px">flower</div>
+      <p>Çiçeğin seni e-postanla tanır.<br>3 canın var: sulamayı unutursan her gün 1 can gider.</p>
       <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="e-posta adresin" autocapitalize="off" spellcheck="false">
       <button id="loginBtn">BAŞLA</button>
       <div id="loginErr"></div>
@@ -91,16 +115,16 @@ html,body{height:100%;background:#000;color:var(--ink);font-family:ui-monospace,
 const CFG = {
   MAX_LIVES: 3,
   ROT      : 0.5,
-  COLS     : 120,
+  COLS     : 84,
   BUTTERFLY: true,
-  KEY      : 'zambak_user_v2'
+  KEY      : 'flower_user_v1'
 };
 const DAY = 86400000;
 let ST = null;           // sunucudan gelen son durum
 let fetchedAt = 0;
 let EMAIL = '';
-const SB_URL = (window.ZAMBAK_SUPABASE_URL||'').replace(/\/+$/,'');
-const SB_KEY = window.ZAMBAK_SUPABASE_KEY||'';
+const SB_URL = (window.FLOWER_SUPABASE_URL||'').replace(/\/+$/,'');
+const SB_KEY = window.FLOWER_SUPABASE_KEY||'';
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
 const ERR_STATUS = { bad_email:400, no_user:404, already:409, dead:409, alive:409 };
@@ -111,6 +135,8 @@ async function api(path, body){
   else if(path.indexOf('/api/state')===0){ fn='zm_state'; args={p_email:decodeURIComponent(path.split('email=')[1]||'')}; }
   else if(path==='/api/water'){ fn='zm_water'; args={p_email:body.email}; }
   else if(path==='/api/restart'){ fn='zm_restart'; args={p_email:body.email}; }
+  else if(path==='/api/pick'){ fn='zm_pick_flower'; args={p_email:body.email,p_flower:body.flower}; }
+  else if(path.indexOf('/api/notes')===0){ fn='zm_poll_notes'; args={p_email:decodeURIComponent(path.split('email=')[1]||'')}; }
   else throw new Error('bilinmeyen yol');
   if(!SB_URL||!SB_KEY) throw new Error('config');
   const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 9000);
@@ -123,10 +149,11 @@ async function api(path, body){
 }
 function setState(d){
   if(!d || d.email==null) return;
-  const seedChanged = !ST || ST.seed!==d.seed;
+  const seedChanged = !ST || ST.seed!==d.seed || ST.flower!==d.flower;
   ST = d; fetchedAt = Date.now();
-  lsSet('zambak_state_'+d.email, JSON.stringify({d,at:fetchedAt}));
+  lsSet('flower_state_'+d.email, JSON.stringify({d,at:fetchedAt}));
   if(seedChanged && typeof G!=='undefined' && G) rebuild();
+  if(typeof checkPicker==='function') checkPicker();
 }
 // Sunucu saatine göre şimdi
 function srvNow(){ return ST ? ST.serverNow + (Date.now()-fetchedAt) : Date.now(); }
@@ -190,14 +217,15 @@ function tube(path,radii,spacing){
 }
 
 /* ================= RENK / MALZEME ================= */
-const M = {EMPTY:0,LILY:1,STAMEN:2,ROSE:3,LEAF:4,PAPER:5,RIBBON:6,WING:7,DEW:8,GROUND:9};
+const M = {EMPTY:0,LILY:1,STAMEN:2,ROSE:3,LEAF:4,PAPER:5,RIBBON:6,WING:7,DEW:8,GROUND:9,PETAL:10,CORE:11};
 const TOK = [[" "," "," "],["~;","lily()","bloom{}"],["i;","ij","01"],["(;)","rose()","rose(){}"],[";,","leaf;","leaf()"],
-             [":;","wrap=","paper[]="],["=-","bow()","ribbon[]"],["\\/","fly()","morpho{}"],["o","o","@"],[".",".",":"]];
-const SHINE=[0,.05,.18,.05,.10,.08,.30,.30,.22,0];
-const AMB  =[0,.80,.66,.62,.50,.64,.62,.66,.62,.50];
+             [":;","wrap=","paper[]="],["=-","bow()","ribbon[]"],["\\/","fly()","morpho{}"],["o","o","@"],[".",".",":"],["*;","petal()","bloom{}"],["#@","core()","seed{}"]];
+const SHINE=[0,.05,.18,.05,.10,.08,.30,.30,.22,0,.10,.04];
+const AMB  =[0,.80,.66,.62,.50,.64,.62,.66,.62,.50,.74,.58];
 const C_CREAM=[255,238,150], C_GOLD=[255,208,40], C_AMBER=[236,146,12], C_THROAT=[176,206,72], C_SPOT=[146,56,14], C_SHADOW=[250,196,92];
 const C_FIL=[228,226,168], C_ANT=[184,74,18], C_STIG=[168,198,96];
 const ROSE_PAL=[[[255,250,242],[150,120,110]],[[250,176,176],[124,36,56]],[[255,236,226],[160,104,96]]];
+const ROSE_RED=[[[240,58,82],[118,10,34]],[[226,40,64],[104,8,30]],[[255,150,176],[140,36,70]]];
 const ROSE_DEAD=[[104,66,40],[48,32,20]];
 const LEAF_L=[104,160,74], LEAF_D=[16,46,26], LEAF_DL=[122,98,44], LEAF_DD=[52,38,20];
 const PAP_L=[180,208,152], PAP_D=[62,94,56], PAP_EDGE=[250,244,226];
@@ -206,21 +234,32 @@ const MOR_L=[120,222,255], MOR_B=[26,120,246], MOR_E=[22,34,84];
 
 /* ================= YERLEŞİM ================= */
 const DOME=[0,-0.45,0], FLOOR=-5.15, LILY_LEN=1.5, ROSE_SIZE=0.43, STEPS=48;
-function arrangement(seed){
-  const R=rng(seed*13+7), lil=[];
-  for(const [cnt,pol,turn] of [[3,24,20],[5,52,8],[6,76,0]])
-    for(let k=0;k<cnt;k++) lil.push(dir((pol+(R()-.5)*6)*Math.PI/180, TAU*k/cnt+(turn+(R()-.5)*8)*Math.PI/180));
-  const spots=[];
+const FLOWERS={lily:{name:'Zambak',sep:0},rose:{name:'Gül',sep:0.46},daisy:{name:'Papatya',sep:0.55},sunflower:{name:'Ayçiçeği',sep:0.64},
+  tulip:{name:'Lale',sep:0.50},lavender:{name:'Lavanta',sep:0.34},poppy:{name:'Gelincik',sep:0.52},daffodil:{name:'Nergis',sep:0.54}};
+function arrangement(seed,type){
+  const R=rng(seed*13+7), lil=[], spots=[];
   for(let i=0;i<9000;i++){ let x,y,z,l; do{ x=R()*2-1; y=R()*2-1; z=R()*2-1; l=x*x+y*y+z*z; }while(l>1||l<0.01); l=Math.sqrt(l); spots.push([x/l,y/l,z/l]); }
-  const rose=[];
-  for(const s of spots){
-    if(s[1]<Math.cos(93*Math.PI/180)) continue;
-    let ok=true; for(const d of lil) if(dot3(s,d)>Math.cos(0.20)){ ok=false; break; }
-    if(!ok) continue;
-    for(const o of rose) if(dot3(s,o)>Math.cos(0.42)){ ok=false; break; }
-    if(ok) rose.push(s);
+  const rose=[], heads=[];
+  if(type==='lily'){
+    for(const [cnt,pol,turn] of [[2,22,20],[3,48,8],[5,74,0]])
+      for(let k=0;k<cnt;k++) lil.push(dir((pol+(R()-.5)*6)*Math.PI/180, TAU*k/cnt+(turn+(R()-.5)*8)*Math.PI/180));
+    for(const s of spots){
+      if(s[1]<Math.cos(93*Math.PI/180)) continue;
+      let ok=true; for(const d of lil) if(dot3(s,d)>Math.cos(0.44)){ ok=false; break; }
+      if(!ok) continue;
+      for(const o of rose) if(dot3(s,o)>Math.cos(0.80)){ ok=false; break; }
+      if(ok) rose.push(s);
+    }
+  } else {
+    const sep=Math.cos(FLOWERS[type].sep);
+    for(const s of spots){
+      if(s[1]<Math.cos(95*Math.PI/180)) continue;
+      let ok=true; for(const o of heads) if(dot3(s,o)>sep){ ok=false; break; }
+      if(ok) heads.push(s);
+    }
+    if(type==='rose') for(const h of heads) rose.push(h);
   }
-  return {lil,rose};
+  return {lil,rose,heads,type};
 }
 
 /* ================= SABİT PARÇALAR (güller, yapraklar, ambalaj, kurdele, zemin) ================= */
@@ -259,7 +298,7 @@ function buildFixed(pose, sp, seed, arr){
   for(let k=0;k<26;k++){
     const az=TAU*(k+(R()-.5)*0.6)/26, pol=(58+R()*28)*Math.PI/180, len=0.95+R()*0.3, wid=0.13+R()*0.06, rs=R()-.5, tr=R()-.5;
     const axis=dir(pol,az);
-    let near=false; for(const d of arr.lil) if(dot3(d,axis)>Math.cos(0.36)){ near=true; break; }
+    let near=false; for(const d of arr.lil.concat(arr.heads)) if(dot3(d,axis)>Math.cos(arr.type==='lily'?0.5:0.38)){ near=true; break; }
     if(near) continue;
     let side=nrm3(cross(axis,[0,1,0])); const cr=cross(axis,side); side=nrm3([side[0]+rs*cr[0],side[1]+rs*cr[1],side[2]+rs*cr[2]]);
     const back=cross(side,axis), ns=Math.max(8,Math.ceil(len/sp)), nv=Math.max(5,Math.ceil(2*wid/sp));
@@ -271,12 +310,12 @@ function buildFixed(pose, sp, seed, arr){
     }
   }
   /* --- güller --- */
-  { const rsp=sp*1.05;
+  { const rsp=sp*1.05, RS=arr.type==='rose'?0.52:ROSE_SIZE;
     arr.rose.forEach((axis,ri)=>{
-      const pal=ROSE_PAL[Math.floor(R()*3)], spin=R()*TAU, ons=R()*0.12, fr=frameOf(axis,spin), org=[DOME[0]+axis[0]*1.55,DOME[1]+axis[1]*1.55,DOME[2]+axis[2]*1.55];
+      const pal=(arr.type==='rose'?ROSE_RED:ROSE_PAL)[Math.floor(R()*3)], spin=R()*TAU, ons=R()*0.12, fr=frameOf(axis,spin), org=[DOME[0]+axis[0]*1.55,DOME[1]+axis[1]*1.55,DOME[2]+axis[2]*1.55];
       for(let k=0;k<17;k++){
-        const q=k/16, reach=ROSE_SIZE*(0.95+0.22*q)*(1-0.12*pose), span=1.35-0.5*q;
-        const ns=Math.max(6,Math.ceil(0.75*ROSE_SIZE*(0.95+0.22*q)/rsp)), nu=Math.max(6,Math.ceil(2*span*ROSE_SIZE*(0.25+0.75*q)/rsp));
+        const q=k/16, reach=RS*(0.95+0.22*q)*(1-0.12*pose), span=1.35-0.5*q;
+        const ns=Math.max(6,Math.ceil(0.75*RS*(0.95+0.22*q)/rsp)), nu=Math.max(6,Math.ceil(2*span*RS*(0.25+0.75*q)/rsp));
         const lean=(3+62*Math.pow(q,1.15))*Math.PI/180+pose*0.55*(0.4+q);
         const falls=k>=6, tau=falls?(0.35+0.55*(1-q)*R()+0.08*R()):9, fa=R()*TAU, frad=1.2+R()*1.4, al=R()*TAU, ca_=Math.cos(al), sa_=Math.sin(al);
         const pc0=[Math.cos(fa)*frad,Math.sin(fa)*frad];
@@ -294,11 +333,89 @@ function buildFixed(pose, sp, seed, arr){
         const nr=gridNormals(grid,ns,nu);
         for(let n=0;n<grid.length;n++){
           const [s,u,rad]=info[n];
-          const tone=clamp(sstep(0.62,1,s)*(0.85+0.15*q)+0.08*Math.sin(k*2.1),0,1), dk=1-0.45*sstep(0.70,1.22,rad/ROSE_SIZE);
+          const tone=clamp(sstep(0.62,1,s)*(0.85+0.15*q)+0.08*Math.sin(k*2.1),0,1), dk=1-0.45*sstep(0.70,1.22,rad/RS);
           const col=scl(mixc(pal[1],pal[0],tone),dk), cb=scl(mixc(ROSE_DEAD[1],ROSE_DEAD[0],tone),dk);
-          const a_=(s-0.25)*reach, b_=u*span*ROSE_SIZE*0.35;
+          const a_=(s-0.25)*reach, b_=u*span*RS*0.35;
           add(grid[n],nr[n],col,cb,M.ROSE,ons,tau,[pc0[0]+ca_*a_-sa_*b_,FLOOR+0.03,pc0[1]+sa_*a_+ca_*b_]);
         }
+      }
+    });
+  }
+  /* --- diğer çiçek türleri (papatya, ayçiçeği, lale, lavanta, gelincik, nergis) --- */
+  if(arr.heads.length && arr.type!=='rose'){
+    const T=arr.type, deadc=c=>mixc(scl(c,0.45),[118,82,40],0.5);
+    arr.heads.forEach(axis0=>{
+      const spin=R()*TAU, ons=R()*0.12, sc=(0.92+R()*0.16)*({daisy:1.5,daffodil:1.45,poppy:1.3,tulip:1.1,sunflower:1.05,lavender:1.15}[T]||1);
+      const dr=T==='lavender'?0.45:(T==='tulip'?0.5:0.95);
+      const axis=nrm3([axis0[0],axis0[1]-dr*pose,axis0[2]]), fr=frameOf(axis,spin);
+      const org=[DOME[0]+axis[0]*1.55,DOME[1]+axis[1]*1.55-0.2*pose,DOME[2]+axis[2]*1.55];
+      const Lp=(lx,h,lz)=>[org[0]+(lx*fr[0][0]+h*fr[1][0]+lz*fr[2][0])*sc,org[1]+(lx*fr[0][1]+h*fr[1][1]+lz*fr[2][1])*sc,org[2]+(lx*fr[0][2]+h*fr[1][2]+lz*fr[2][2])*sc];
+      const Ln=(x,h,z)=>nrm3([x*fr[0][0]+h*fr[1][0]+z*fr[2][0],x*fr[0][1]+h*fr[1][1]+z*fr[2][1],x*fr[0][2]+h*fr[1][2]+z*fr[2][2]]);
+      function petal(o){
+        const ns=Math.max(4,Math.ceil(o.L*sc/sp)), nu=Math.max(3,Math.ceil(2*o.W*sc/sp));
+        const tt=0.35+0.5*R(), fa=R()*TAU, frad=1.2+R()*1.4, tau=o.keep?9:tt;
+        const ca=Math.cos(o.az), sa=Math.sin(o.az), grid=[], info=[], ds=o.L/(ns-1);
+        let rad=o.r0, h=0;
+        for(let i=0;i<ns;i++){
+          const sv=i/(ns-1);
+          if(i>0){ const ang=o.lean0+o.bend*sv+pose*o.droop*sv*sv; rad+=Math.sin(ang)*ds; h+=Math.cos(ang)*ds; }
+          const w=o.W*o.prof(sv);
+          for(let j=0;j<nu;j++){
+            const u=-1+2*j/(nu-1), lat=u*w, hh=h+o.cup*u*u*w+(o.ripple?o.ripple*Math.sin(7*u+9*sv+o.az*3)*w*sv:0);
+            grid.push(Lp(rad*ca-lat*sa,hh,rad*sa+lat*ca)); info.push([sv,u,w]);
+          }
+        }
+        const nr=gridNormals(grid,ns,nu);
+        for(let n=0;n<grid.length;n++){
+          const [sv,u]=info[n], c=o.col(sv,u), a_=(sv-0.5)*o.L*0.7, b_=u*o.W*0.5;
+          add(grid[n],nr[n],c,deadc(c),M.PETAL,ons,tau,o.keep?null:[Math.cos(fa)*frad+ca*a_-sa*b_,FLOOR+0.03,Math.sin(fa)*frad+sa*a_+ca*b_]);
+        }
+      }
+      function core(n,Rr,hgt,colf,mt,dark){
+        for(let i=0;i<n;i++){
+          const r=Rr*Math.sqrt((i+0.5)/n), a=i*GOLDEN, q=r/Rr, c=colf(q,i,a);
+          add(Lp(r*Math.cos(a),hgt*(1-q*q)+0.012,r*Math.sin(a)),Ln(0.7*q*Math.cos(a),1,0.7*q*Math.sin(a)),c,dark?dark(c):scl(c,0.5),mt||M.CORE,ons,9,null);
+        }
+      }
+      if(T==='daisy'){
+        const np=18;
+        for(let k=0;k<np;k++) petal({az:TAU*k/np+(R()-.5)*0.08,L:0.34,W:0.055,r0:0.10,lean0:1.38,bend:-0.45,droop:0.9,cup:0,
+          prof:t=>Math.pow(Math.sin(Math.PI*Math.pow(t,0.75)),0.55), col:(t,u)=>mixc([252,238,170],[255,254,250],clamp(0.3+t*1.2,0,1))});
+        core(Math.max(10,Math.ceil(Math.PI*0.12*0.12/(sp*sp)*sc*sc*1.2)),0.12,0.05,(q,i)=>mixc([250,190,20],[214,140,12],clamp(q*0.8+0.2*Math.sin(i*2.3),0,1)));
+      } else if(T==='sunflower'){
+        for(let layer=0;layer<2;layer++){ const np=14;
+          for(let k=0;k<np;k++) petal({az:TAU*(k+0.5*layer)/np+(R()-.5)*0.06,L:layer?0.27:0.32,W:0.085,r0:layer?0.38:0.40,lean0:layer?1.25:1.45,bend:-0.3,droop:1.0,cup:0.02,
+            prof:t=>Math.pow(Math.sin(Math.PI*Math.pow(t,0.7)),0.5), col:(t,u)=>mixc([236,150,6],[255,214,18],clamp(t*1.3,0,1))}); }
+        core(Math.max(40,Math.ceil(Math.PI*0.42*0.42/(sp*sp)*sc*sc*1.3)),0.42,0.06,(q,i,a)=>{ const pat=0.5+0.5*Math.sin(i*0.9+q*5); return q>0.82?mixc([176,104,18],[120,66,16],pat):mixc([48,28,14],[96,56,22],pat*(0.4+0.6*q)); });
+      } else if(T==='tulip'){
+        for(let layer=0;layer<2;layer++) for(let k=0;k<3;k++)
+          petal({az:TAU*(k+0.5*layer)/3+(R()-.5)*0.1,L:layer?0.5:0.58,W:layer?0.17:0.19,r0:0.05,lean0:layer?0.38:0.55,bend:-0.55,droop:0.6,cup:0.05,keep:false,
+            prof:t=>Math.pow(Math.sin(Math.PI*Math.pow(t,0.6)),0.6), col:(t,u)=>{ const c=mixc([146,10,38],[238,54,66],clamp(t*1.5,0,1)); return mixc(c,[255,160,150],0.35*Math.pow(Math.abs(u),3)*t); }});
+      } else if(T==='lavender'){
+        const Ls=1.0, n=Math.max(14,Math.ceil(Ls/(sp*0.5))), ba=R()*TAU, bm=0.16+R()*0.1;
+        for(let i=0;i<n;i++){
+          const t=i/(n-1), bend=(bm+0.5*pose)*t*t, px=Math.cos(ba)*bend, pz=Math.sin(ba)*bend, h=Ls*t-0.35*pose*t*t;
+          if(t<0.34){ add(Lp(px,h,pz),Ln(1,0,0),[92,132,70],deadc([92,132,70]),M.LEAF,ons,9,null); continue; }
+          const q=(t-0.34)/0.66, rr=0.028+0.05*Math.pow(Math.sin(Math.PI*Math.min(1,q*0.95+0.05)),0.7);
+          for(let j=0;j<4;j++){
+            const a=i*GOLDEN*2+j*TAU/4, c=mixc([112,74,188],[176,136,236],clamp(q*0.9+0.25*Math.sin(i*1.7+j),0,1));
+            add(Lp(px+rr*Math.cos(a),h,pz+rr*Math.sin(a)),Ln(Math.cos(a),0.3,Math.sin(a)),c,deadc(c),M.PETAL,ons,9,null);
+          }
+        }
+      } else if(T==='poppy'){
+        for(let k=0;k<6;k++){ const inner=k>=4;
+          petal({az:TAU*k/4+(inner?0.78:0)+(R()-.5)*0.15,L:inner?0.26:0.36,W:inner?0.17:0.24,r0:0.04,lean0:inner?0.8:0.95,bend:0.55,droop:0.8,cup:0.16,ripple:0.12,
+            prof:t=>Math.pow(Math.sin(Math.PI*Math.pow(t,0.6)),0.4),
+            col:(t,u)=>t<0.26?mixc([40,6,24],[190,26,24],t/0.26):mixc([226,32,22],[252,84,50],clamp((t-0.26)*1.3,0,1))}); }
+        core(10,0.07,0.06,(q)=>mixc([150,170,120],[108,132,88],q));
+        for(let i=0;i<24;i++){ const a=i/24*TAU+R()*0.1, r=0.10+0.04*R(); add(Lp(r*Math.cos(a),0.02+0.05*R(),r*Math.sin(a)),Ln(Math.cos(a),0.5,Math.sin(a)),[30,20,40],[50,36,26],M.CORE,ons,9,null); }
+      } else if(T==='daffodil'){
+        for(let k=0;k<6;k++) petal({az:TAU*k/6+(R()-.5)*0.05,L:0.38,W:0.12,r0:0.04,lean0:1.3,bend:-0.2,droop:0.9,cup:0.02,
+          prof:t=>Math.min(1,1.7*Math.pow(t,0.4)*Math.pow(1-t,0.8)), col:(t,u)=>mixc([255,226,100],[255,246,170],clamp(t*1.2,0,1))});
+        const nr=Math.max(5,Math.ceil(0.26/(sp*0.9))), na=Math.max(12,Math.ceil(TAU*0.14/(sp*0.9)));
+        for(let i=0;i<nr;i++){ const t=i/(nr-1);
+          for(let j=0;j<na;j++){ const a=j/na*TAU, r=0.07+0.09*Math.pow(t,1.5)*(1+0.16*Math.sin(6*a)*t*t), c=mixc([226,130,10],[255,196,44],clamp(t*1.1,0,1));
+            add(Lp(r*Math.cos(a),0.26*t,r*Math.sin(a)),Ln(Math.cos(a),-0.35,Math.sin(a)),c,deadc(c),M.PETAL,ons,9,null); } }
       }
     });
   }
@@ -492,8 +609,8 @@ function butterflyPath(sec){
 }
 
 /* ================= DÜNYA ================= */
-function buildWorld(sp,seed){
-  const arr=arrangement(seed);
+function buildWorld(sp,seed,type){
+  const arr=arrangement(seed,type||'lily');
   const A=buildFixed(0,sp,seed,arr), B=buildFixed(1,sp,seed,arr);
   if(A.PA.length!==B.PA.length) console.warn('sabit nokta sayisi uyusmuyor',A.PA.length,B.PA.length);
   A.PB=B.PA;
@@ -510,6 +627,7 @@ function buildWorld(sp,seed){
 const cvs=document.getElementById('scene'), ctx=cvs.getContext('2d');
 const CAMD=17, VIEW_W=7.2, PAN_Y=-1.05, TILT=30*Math.PI/180, CELL_FILL=0.72, BRIGHT=1.55, OUTLINE=0.55;
 const KEY=nrm3([-0.5,0.68,0.54]), RIM=nrm3([0.8,0.35,0.1]), HALF=nrm3([-0.5+0,0.68,0.54+1]);
+let gFlower='lily', previewFlower=null;
 let G=null, Wd=0,Hd=0,cw=8,ch=13,cols=0,rows=0,focal=1,cxS=0,cyS=0,curSp=0;
 let atlas=null,atlasMap=null,tokenIdx=null,tokenLen=null,tintC=null,tintX=null,tintImg=null;
 let W,WN,WC,WM,CI,DP,RP,near,sumR,sumG,sumB,cntC,matN,spark,cR,cG,cB,cMat,nearF;
@@ -533,7 +651,7 @@ function buildAtlas(){
 }
 
 function resize(){
-  const dpr=Math.min(window.devicePixelRatio||1,2), r=cvs.getBoundingClientRect();
+  const dpr=Math.min(window.devicePixelRatio||1,1.5), r=cvs.getBoundingClientRect();
   Wd=Math.max(200,Math.round(r.width*dpr)); Hd=Math.max(300,Math.round(r.height*dpr));
   cw=Math.max(5,Math.round(Wd/CFG.COLS)); ch=Math.round(cw*1.62);
   cols=Math.ceil(Wd/cw); rows=Math.ceil(Hd/ch);
@@ -547,8 +665,9 @@ function resize(){
   buildAtlas();
   if(!G || Math.abs(sp-curSp)/curSp>0.04){ curSp=sp; rebuild(); }
 }
+function curFlower(){ return (ST&&ST.flower)||previewFlower||'lily'; }
 function rebuild(){
-  const t0=performance.now(); G=buildWorld(curSp,ST?ST.seed:20260721);
+  const t0=performance.now(); G=buildWorld(curSp,ST?ST.seed:20260721,curFlower()); gFlower=curFlower();
   const T=G.total; W=new Float32Array(T*3); WN=new Float32Array(T*3); WC=new Float32Array(T*3); WM=new Uint8Array(T); CI=new Int32Array(T); DP=new Float32Array(T); RP=new Float32Array(T*3);
   console.log('nokta:',T,'kurulum ms:',Math.round(performance.now()-t0));
 }
@@ -732,7 +851,8 @@ function render(t,dt){
   ctx.globalCompositeOperation='multiply'; ctx.imageSmoothingEnabled=false; ctx.drawImage(tintC,0,0,cols*cw,rows*ch);
   ctx.globalCompositeOperation='source-over';
   /* uyarlanabilir ayrıntı */
-  const el=performance.now()-t0; detail=clamp(detail*(el>26?0.92:1.015),0.45,1);
+  const el=performance.now()-t0; detail=clamp(detail*(el>18?0.9:1.012),0.3,1);
+  slowEma=slowEma*0.95+el*0.05;
 }
 
 function stepDrops(dt){
@@ -826,7 +946,7 @@ function refresh(snap){ const ev=evaluate(); tgtW=ev.w; if(snap===true && first)
 async function sync(){
   if(!EMAIL) return;
   try{ const r=await api('/api/state?email='+encodeURIComponent(EMAIL)); if(r.status===200) setState(r.data); else if(r.status===404){ const l=await api('/api/login',{email:EMAIL,tz:new Date().getTimezoneOffset()}); if(l.status===200) setState(l.data); } }catch(e){}
-  refresh();
+  refresh(); pollNotes();
 }
 
 /* ---- giriş ---- */
@@ -852,12 +972,42 @@ async function scheduleReminders(){
     const LN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications; if(!LN) return;
     const p=await LN.requestPermissions(); if(p.display!=='granted') return;
     await LN.cancel({notifications:[{id:1},{id:2}]});
-    const mk=(id,h,body)=>({id,title:'Zambak',body,schedule:{on:{hour:h,minute:0},allowWhileIdle:true}});
-    await LN.schedule({notifications:[mk(1,18,'Zambağı sulamayı unutma.'),mk(2,22,'Gün bitmeden zambağı sula, yoksa bir can gider!')]});
+    const mk=(id,h,body)=>({id,title:'Flower',body,schedule:{on:{hour:h,minute:0},allowWhileIdle:true}});
+    await LN.schedule({notifications:[mk(1,18,'Çiçeğini sulamayı unutma.'),mk(2,22,'Gün bitmeden çiçeğini sula, yoksa bir can gider!')]});
   }catch(e){}
 }
 
 $('waterBtn').addEventListener('click',onWater);
+
+/* ---- çiçek seçimi ---- */
+const FL_COL={lily:'#ffd23a',rose:'#e0284a',daisy:'#f4f1e4',sunflower:'#f2a900',tulip:'#d6203c',lavender:'#8f68d8',poppy:'#e32a18',daffodil:'#ffe35c'};
+const pickerEl=$('picker'), pgrid=$('pgrid'); let pickSel=null;
+Object.keys(FLOWERS).forEach(k=>{ const b=document.createElement('button'); b.dataset.k=k; b.innerHTML='<i style="background:'+FL_COL[k]+'"></i>'+FLOWERS[k].name; pgrid.appendChild(b); });
+pgrid.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; pickSel=b.dataset.k; [...pgrid.children].forEach(x=>x.classList.toggle('on',x===b)); previewFlower=pickSel; if(curFlower()!==gFlower){ bloomT0=T; rebuild(); } });
+function checkPicker(){
+  const need=!!(ST&&EMAIL&&ST.flower==null);
+  if(need&&!pickerEl.classList.contains('open')){ pickSel=null; previewFlower='lily'; [...pgrid.children].forEach(x=>x.classList.remove('on')); $('pickErr').textContent=''; }
+  pickerEl.classList.toggle('open',need);
+}
+$('pickBtn').addEventListener('click',async()=>{
+  if(!pickSel){ $('pickErr').textContent='Önce bir çiçek seç.'; return; }
+  $('pickBtn').disabled=true;
+  try{ const r=await api('/api/pick',{email:EMAIL,flower:pickSel}); if(r.status===200){ previewFlower=null; setState(r.data); bloomT0=T; } else if(r.data&&r.data.error==='already'){ setState(r.data.state); } else $('pickErr').textContent='Seçilemedi, tekrar dene.'; }
+  catch(e){ $('pickErr').textContent='Bağlantı yok.'; }
+  $('pickBtn').disabled=false;
+});
+/* ---- yönetici mesajları ---- */
+const noteQ=[];
+function showNote(text){
+  noteQ.push(text); if($('note').classList.contains('open')) return;
+  $('noteText').textContent=noteQ.shift(); $('note').classList.add('open');
+  try{ const LN=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications; if(LN) LN.schedule({notifications:[{id:900+Math.floor(Math.random()*90),title:'Flower',body:text,schedule:{at:new Date(Date.now()+400)}}]}); }catch(e){}
+}
+$('noteOk').addEventListener('click',()=>{ $('note').classList.remove('open'); if(noteQ.length){ setTimeout(()=>{ $('noteText').textContent=noteQ.shift(); $('note').classList.add('open'); },200); } });
+async function pollNotes(){
+  if(!EMAIL) return;
+  try{ const r=await api('/api/notes?email='+encodeURIComponent(EMAIL)); if(r.status===200&&Array.isArray(r.data)) r.data.forEach(n=>showNote(n.body)); }catch(e){}
+}
 let dn=null;
 cvs.addEventListener('pointerdown',e=>{ dn={x:e.clientX,moved:false,last:e.clientX}; try{cvs.setPointerCapture(e.pointerId);}catch(_){} });
 cvs.addEventListener('pointermove',e=>{ if(!dn) return; if(Math.abs(e.clientX-dn.x)>6) dn.moved=true; if(dn.moved) rotOff+=(e.clientX-dn.last)*0.012; dn.last=e.clientX; });
@@ -870,21 +1020,23 @@ setInterval(()=>{ if(!document.hidden) sync(); },30000);
 /* ================= BAŞLAT ================= */
 let T=0;
 EMAIL=lsGet(CFG.KEY)||'';
-if(EMAIL){ try{ const c=JSON.parse(lsGet('zambak_state_'+EMAIL)||'null'); if(c&&c.d){ ST=c.d; fetchedAt=c.at; } }catch(e){} }
+if(EMAIL){ try{ const c=JSON.parse(lsGet('flower_state_'+EMAIL)||'null'); if(c&&c.d){ ST=c.d; fetchedAt=c.at; } }catch(e){} }
 if(!ST) ST=null;
 if(!EMAIL) showLogin('');
 resize(); refresh(true); first=false;
 if(EMAIL){ sync().then(()=>{ if(ST) { curW=curW; } }); scheduleReminders(); }
-let last=performance.now(), hudT=0, staleSync=false;
+let last=performance.now(), hudT=0, staleSync=false, lastR=0, slowEma=0, slowT=0, accDt=0;
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now; T+=dt;
   curW+=(tgtW-curW)*Math.min(1,dt*1.2); if(Math.abs(tgtW-curW)<0.0004) curW=tgtW;
-  stepDrops(dt); render(T,dt);
+  accDt+=dt;
+  if(now-lastR>=30){ lastR=now; stepDrops(accDt); accDt=0; render(T,dt);
+    if(slowEma>26&&detail<0.5){ slowT+=dt; if(slowT>2.5&&CFG.COLS>56){ CFG.COLS-=14; slowT=0; slowEma=0; resize(); } } else slowT=0; }
   hudT-=dt; if(hudT<=0){ hudT=0.2; const ev=refresh(); drawRing(ev,T); if(ev.stale && !staleSync){ staleSync=true; sync().finally(()=>staleSync=false); } }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__zambak={ set solo(v){SOLO=v;}, set pany(v){PANYV=v;}, set only(v){ONLY=v?new Set(v):null;}, set zoom(v){ZOOM=v;}, set panx(v){PANX=v;}, set rot(v){CFG.ROT=v;}, get G(){return G;}, set curW(v){curW=v;tgtW=v;}, set bloom(v){bloomT0=T-v;}, get detail(){return detail;} };
+window.__flower={ set flower(v){previewFlower=v;rebuild();}, set cols(v){CFG.COLS=v;resize();}, get ms(){return slowEma;}, set solo(v){SOLO=v;}, set pany(v){PANYV=v;}, set only(v){ONLY=v?new Set(v):null;}, set zoom(v){ZOOM=v;}, set panx(v){PANX=v;}, set rot(v){CFG.ROT=v;}, get G(){return G;}, set curW(v){curW=v;tgtW=v;}, set bloom(v){bloomT0=T-v;}, get detail(){return detail;} };
 })();
 </script>
 </body>

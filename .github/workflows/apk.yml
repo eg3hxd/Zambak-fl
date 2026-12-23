@@ -20,15 +20,15 @@ jobs:
           npm install
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - name: APK'yi depoya koy (apk/zambak.apk)
+      - name: APK'yi depoya koy (apk/flower.apk)
         run: |
           mkdir -p apk
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk apk/zambak.apk
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk apk/flower.apk
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add apk/zambak.apk
+          git add apk/flower.apk
           git diff --cached --quiet || (git commit -m "APK guncellendi" && git push)
       - uses: actions/upload-artifact@v4
         with:
-          name: zambak-apk
-          path: apk/zambak.apk
+          name: flower-apk
+          path: apk/flower.apk

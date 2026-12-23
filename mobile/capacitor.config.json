@@ -1,6 +1,6 @@
 {
   "appId": "com.zambak.app",
-  "appName": "Zambak",
+  "appName": "Flower",
   "webDir": "www",
   "server": { "androidScheme": "http", "cleartext": true },
   "android": { "allowMixedContent": true }

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Zambak</string>
-    <string name="title_activity_main">Zambak</string>
+    <string name="app_name">Flower</string>
+    <string name="title_activity_main">Flower</string>
     <string name="package_name">com.zambak.app</string>
     <string name="custom_url_scheme">com.zambak.app</string>
 </resources>
