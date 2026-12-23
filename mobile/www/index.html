@@ -71,7 +71,6 @@ html,body{height:100%;background:#000;color:var(--ink);font-family:ui-monospace,
     <div style="text-align:right">
       <div id="pips"></div>
       <div id="lifeLbl"></div>
-      <button id="logoutBtn">çıkış</button>
     </div>
   </div>
 
@@ -115,7 +114,7 @@ html,body{height:100%;background:#000;color:var(--ink);font-family:ui-monospace,
 const CFG = {
   MAX_LIVES: 3,
   ROT      : 0.5,
-  COLS     : 84,
+  COLS     : 80,
   BUTTERFLY: true,
   KEY      : 'flower_user_v1'
 };
@@ -218,8 +217,7 @@ function tube(path,radii,spacing){
 
 /* ================= RENK / MALZEME ================= */
 const M = {EMPTY:0,LILY:1,STAMEN:2,ROSE:3,LEAF:4,PAPER:5,RIBBON:6,WING:7,DEW:8,GROUND:9,PETAL:10,CORE:11};
-const TOK = [[" "," "," "],["~;","lily()","bloom{}"],["i;","ij","01"],["(;)","rose()","rose(){}"],[";,","leaf;","leaf()"],
-             [":;","wrap=","paper[]="],["=-","bow()","ribbon[]"],["\\/","fly()","morpho{}"],["o","o","@"],[".",".",":"],["*;","petal()","bloom{}"],["#@","core()","seed{}"]];
+const TOK = [[" "," "," "],["a","b","c"],["a","b","c"],["a","b","c"],["a","b","b"],["a","b","b"],["a","b","c"],["a","b","c"],["b","c","c"],["a","a","b"],["a","b","c"],["a","b","c"]];
 const SHINE=[0,.05,.18,.05,.10,.08,.30,.30,.22,0,.10,.04];
 const AMB  =[0,.80,.66,.62,.50,.64,.62,.66,.62,.50,.74,.58];
 const C_CREAM=[255,238,150], C_GOLD=[255,208,40], C_AMBER=[236,146,12], C_THROAT=[176,206,72], C_SPOT=[146,56,14], C_SHADOW=[250,196,92];
@@ -625,7 +623,7 @@ function buildWorld(sp,seed,type){
 
 /* ================= RENDER ================= */
 const cvs=document.getElementById('scene'), ctx=cvs.getContext('2d');
-const CAMD=17, VIEW_W=7.2, PAN_Y=-1.05, TILT=30*Math.PI/180, CELL_FILL=0.72, BRIGHT=1.55, OUTLINE=0.55;
+const CAMD=17, VIEW_W=7.2, PAN_Y=-1.05, TILT=30*Math.PI/180, CELL_FILL=0.72, BRIGHT=1.3, OUTLINE=0.55;
 const KEY=nrm3([-0.5,0.68,0.54]), RIM=nrm3([0.8,0.35,0.1]), HALF=nrm3([-0.5+0,0.68,0.54+1]);
 let gFlower='lily', previewFlower=null;
 let G=null, Wd=0,Hd=0,cw=8,ch=13,cols=0,rows=0,focal=1,cxS=0,cyS=0,curSp=0;
@@ -635,25 +633,23 @@ let SOLO=-1, PANYV=-1.05, ONLY=null, ZOOM=1, PANX=0, detail=1, rotOff=0, perkT=-
 const drops=[], splash=[];
 
 function buildAtlas(){
-  const chars=[...new Set(TOK.flat().join(''))].sort(); atlasMap={}; chars.forEach((c,i)=>atlasMap[c]=i);
-  const fp=Math.round(cw/0.6), cc=document.createElement('canvas'); cc.width=cw; cc.height=ch;
-  const x=cc.getContext('2d',{willReadFrequently:true});
-  atlas=document.createElement('canvas'); atlas.width=chars.length*cw; atlas.height=ch;
-  const ax=atlas.getContext('2d'), out=ax.createImageData(atlas.width,ch);
-  chars.forEach((c,i)=>{
-    x.fillStyle='#000'; x.fillRect(0,0,cw,ch); x.fillStyle='#fff'; x.font='bold '+fp+'px ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace'; x.textBaseline='middle'; x.textAlign='center'; x.fillText(c,cw/2,ch/2+fp*0.04);
-    const d=x.getImageData(0,0,cw,ch).data;
-    for(let yy=0;yy<ch;yy++) for(let xx=0;xx<cw;xx++){ const ink=d[(yy*cw+xx)*4]/255, g=Math.round(255*(CELL_FILL+(1-CELL_FILL)*ink)), o=(yy*atlas.width+i*cw+xx)*4; out.data[o]=out.data[o+1]=out.data[o+2]=g; out.data[o+3]=255; }
-  });
-  ax.putImageData(out,0,0);
-  const flat=TOK.flat(); tokenLen=flat.map(t=>t.length); tokenIdx=flat.map(t=>[...t].map(c=>atlasMap[c]));
+  atlasMap={' ':0,a:1,b:2,c:3};
+  atlas=document.createElement('canvas'); atlas.width=4*cw; atlas.height=ch;
+  const x=atlas.getContext('2d'); x.fillStyle='#4a4a4a'; x.fillRect(0,0,4*cw,ch);
+  const sh=(i,rad,round,hl)=>{ const cx=i*cw+cw/2, cy=ch/2, r=rad*cw;
+    const g=x.createRadialGradient(cx-r*0.35,cy-r*0.4,r*0.1,cx,cy,r*1.05); g.addColorStop(0,'#fff'); g.addColorStop(0.55,'#d8d8d8'); g.addColorStop(1,'#8a8a8a');
+    x.fillStyle=g; x.beginPath();
+    if(round) x.arc(cx,cy,r,0,TAU); else { const q=r*0.9; x.moveTo(cx-r+q*0.5,cy-r); x.arcTo(cx+r,cy-r,cx+r,cy+r,q*0.5); x.arcTo(cx+r,cy+r,cx-r,cy+r,q*0.5); x.arcTo(cx-r,cy+r,cx-r,cy-r,q*0.5); x.arcTo(cx-r,cy-r,cx+r,cy-r,q*0.5); }
+    x.fill(); };
+  sh(1,0.30,true); sh(2,0.43,true); sh(3,0.48,false);
+  tokenLen=TOK.flat().map(t=>1); tokenIdx=TOK.flat().map(t=>[atlasMap[t]]);
   tintC=document.createElement('canvas'); tintC.width=cols; tintC.height=rows; tintX=tintC.getContext('2d'); tintImg=tintX.createImageData(cols,rows);
 }
 
 function resize(){
   const dpr=Math.min(window.devicePixelRatio||1,1.5), r=cvs.getBoundingClientRect();
   Wd=Math.max(200,Math.round(r.width*dpr)); Hd=Math.max(300,Math.round(r.height*dpr));
-  cw=Math.max(5,Math.round(Wd/CFG.COLS)); ch=Math.round(cw*1.62);
+  cw=Math.max(5,Math.round(Wd/CFG.COLS)); ch=cw;
   cols=Math.ceil(Wd/cw); rows=Math.ceil(Hd/ch);
   cvs.width=cols*cw; cvs.height=rows*ch;
   const weff=Math.min(Wd,Hd*0.52); focal=weff*CAMD/VIEW_W*(cols*cw/Wd);
@@ -764,7 +760,7 @@ function fillWorld(t,w,perk,bl){
     for(let i=0;i<Bf.wing.length;i++){ const x=Bf.wing[i][0], z=Bf.wing[i][1]; put(x*c,x*s,z,-s,c,0,Bf.col[i]); put(-x*c,x*s,z,s,c,0,Bf.col[i]); }
     for(let i=0;i<Bf.body.length;i++) put(Bf.body[i][0],Bf.body[i][1],Bf.body[i][2],Bf.bn[i][0],Bf.bn[i][1],Bf.bn[i][2],[92,70,62]);
   }
-  for(const d of drops){ if(d.delay>0||o>=end-3) continue; for(let k=0;k<3;k++){ const j=o*3; W[j]=d.x; W[j+1]=d.y+k*0.12; W[j+2]=d.z; WN[j]=0.3; WN[j+1]=0.6; WN[j+2]=0.7; WC[j]=130; WC[j+1]=205; WC[j+2]=255; WM[o]=M.DEW; o++; } }
+  for(const d of drops){ if(d.delay>0||o>=end-5) continue; for(let k=0;k<5;k++){ const j=o*3; W[j]=d.x; W[j+1]=d.y+k*0.1; W[j+2]=d.z; WN[j]=0.3; WN[j+1]=0.6; WN[j+2]=0.7; WC[j]=130; WC[j+1]=205; WC[j+2]=255; WM[o]=M.DEW; o++; } }
   for(const s of splash){ if(o>=end) break; const j=o*3; W[j]=s.x; W[j+1]=s.y; W[j+2]=s.z; WN[j]=0; WN[j+1]=1; WN[j+2]=0.3; WC[j]=150; WC[j+1]=215; WC[j+2]=255; WM[o]=M.DEW; o++; }
   for(;o<end;o++) WM[o]=0;
 }
@@ -864,7 +860,7 @@ function stepDrops(dt){
   for(let i=splash.length-1;i>=0;i--){ const s=splash[i]; s.vy-=9*dt; s.x+=s.vx*dt; s.y+=s.vy*dt; s.z+=s.vz*dt; s.life-=dt; if(s.life<=0||s.y<FLOOR) splash.splice(i,1); }
 }
 function spawnDrops(){
-  for(let i=0;i<110;i++){ const a=Math.random()*TAU, r=Math.sqrt(Math.random())*3.0; drops.push({x:Math.cos(a)*r,y:4.5+Math.random()*1.5,z:Math.sin(a)*r,vy:-(8+Math.random()*3),delay:Math.random()*1.0}); }
+  for(let i=0;i<170;i++){ const a=Math.random()*TAU, r=Math.sqrt(Math.random())*3.0; drops.push({x:Math.cos(a)*r,y:4.5+Math.random()*1.5,z:Math.sin(a)*r,vy:-(8+Math.random()*3),delay:Math.random()*1.0}); }
 }
 
 /* ================= HUD ================= */
@@ -964,7 +960,6 @@ async function doLogin(email){
 }
 $('loginBtn').addEventListener('click',()=>doLogin(emailIn.value.trim()));
 emailIn.addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(emailIn.value.trim()); });
-$('logoutBtn').addEventListener('click',()=>{ if(!confirm('Çıkış yapılsın mı?')) return; lsSet(CFG.KEY,null); EMAIL=''; ST=null; showLogin(''); refresh(); });
 
 /* ---- hatırlatma (Capacitor varsa) ---- */
 async function scheduleReminders(){
@@ -1031,7 +1026,7 @@ function loop(now){
   curW+=(tgtW-curW)*Math.min(1,dt*1.2); if(Math.abs(tgtW-curW)<0.0004) curW=tgtW;
   accDt+=dt;
   if(now-lastR>=30){ lastR=now; stepDrops(accDt); accDt=0; render(T,dt);
-    if(slowEma>26&&detail<0.5){ slowT+=dt; if(slowT>2.5&&CFG.COLS>56){ CFG.COLS-=14; slowT=0; slowEma=0; resize(); } } else slowT=0; }
+    if(slowEma>26&&detail<0.5){ slowT+=dt; if(slowT>2.5&&CFG.COLS>64){ CFG.COLS-=14; slowT=0; slowEma=0; resize(); } } else slowT=0; }
   hudT-=dt; if(hudT<=0){ hudT=0.2; const ev=refresh(); drawRing(ev,T); if(ev.stale && !staleSync){ staleSync=true; sync().finally(()=>staleSync=false); } }
   requestAnimationFrame(loop);
 }

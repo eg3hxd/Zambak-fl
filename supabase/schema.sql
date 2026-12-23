@@ -190,3 +190,5 @@ revoke all on all tables in schema public from anon, authenticated;
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function zm_login(text, int), zm_state(text), zm_water(text), zm_restart(text),
   zm_admin_summary(text), zm_admin_log(text, text, int), zm_admin_act(text, text, text), zm_admin_shift(text, numeric, boolean) to anon, authenticated;
+
+-- zm_admin_delete_user(p_key,p_email): live DB'ye migration ile eklendi (hesap + tum veri silme).

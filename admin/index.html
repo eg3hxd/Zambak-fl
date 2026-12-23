@@ -83,6 +83,7 @@ async function api(path, body) {
   }
   if (path === 'shift') return rpc('zm_admin_shift', { p_key: KEY, p_hours: body.hours || 0, p_reset: !!body.reset });
   if (path === 'notify') return rpc('zm_admin_notify', { p_key: KEY, p_email: body.email || '', p_text: body.text });
+  if (path === 'deluser') return rpc('zm_admin_delete_user', { p_key: KEY, p_email: body.email });
   if (path === 'clear') return rpc('zm_admin_clear_log', { p_key: KEY, p_email: body.email || '' });
   if (path === 'delete') return rpc('zm_admin_delete_log', { p_key: KEY, p_id: body.id || null, p_email: body.email || '', p_type: body.type || '', p_day: body.day == null ? null : body.day });
   return rpc('zm_admin_act', { p_key: KEY, p_email: body.email, p_action: path });
@@ -113,7 +114,7 @@ async function load() {
     let pips = '';
     for (let i = 0; i < Math.max(s.maxLives, u.lives); i++) pips += '<span class="pip' + (i < u.lives ? '' : ' off') + '"></span>';
     const st = u.dead ? '<span class="tag dead">öldü</span>' : (u.lives < s.maxLives ? '<span class="tag warn">solgun</span>' : '<span class="tag ok">canlı</span>');
-    return '<tr data-e="' + esc(u.email) + '" class="' + (u.email === sel ? 'sel' : '') + '"><td>' + esc(u.email) + '</td><td>' + (FL[u.flower] || '<span class="mu">seçmedi</span>') + '</td><td>' + pips + ' <span class="mu">' + u.lives + '</span></td><td>' + st + '</td><td>' + fmt(u.lastWater) + '</td><td>' + (u.wToday ? '✔' : '—') + '</td><td>' + fmt(u.lastSeen) + '</td><td class="act"><button data-a="water">Sula</button><button data-a="life">+ Can</button><button data-a="unlife">− Can</button><button data-a="notify">Bildirim</button><button data-a="restart">Yeniden başlat</button></td></tr>';
+    return '<tr data-e="' + esc(u.email) + '" class="' + (u.email === sel ? 'sel' : '') + '"><td>' + esc(u.email) + '</td><td>' + (FL[u.flower] || '<span class="mu">seçmedi</span>') + '</td><td>' + pips + ' <span class="mu">' + u.lives + '</span></td><td>' + st + '</td><td>' + fmt(u.lastWater) + '</td><td>' + (u.wToday ? '✔' : '—') + '</td><td>' + fmt(u.lastSeen) + '</td><td class="act"><button data-a="water">Sula</button><button data-a="life">+ Can</button><button data-a="unlife">− Can</button><button data-a="notify">Bildirim</button><button data-a="restart">Yeniden başlat</button><button data-a="deluser" style="color:#e0763a">Hesabı sil</button></td></tr>';
   }).join('') || '<tr><td colspan="8" class="mu">Henüz kullanıcı yok</td></tr>';
   $('#logTitle').textContent = 'Log' + (sel ? ' — ' + sel + ' (filtre: satıra tekrar tıkla)' : ' — hepsi');
   $('#log tbody').innerHTML = l.events.map((e) => '<tr data-id="' + (e.id || '') + '" data-e="' + esc(e.email) + '" data-t="' + e.type + '" data-d="' + (e.day == null ? '' : e.day) + '"><td>' + fmt(e.ts) + '</td><td>' + esc(e.email) + '</td><td>' + (LBL[e.type] || e.type) + '</td><td class="mu">' + esc(detail(e)) + '</td><td>' + ((e.id || e.type === 'life_lost' || e.type === 'died') ? '<button data-del="1" title="Bu kaydı sil">✕</button>' : '') + '</td></tr>').join('') || '<tr><td colspan="5" class="mu">Kayıt yok</td></tr>';
@@ -123,6 +124,10 @@ $('#users').addEventListener('click', async (ev) => {
   const email = tr.dataset.e, a = ev.target.dataset.a;
   if (a) {
     if (a === 'restart' && !confirm(email + ' için çiçek sıfırlansın mı?')) return;
+    if (a === 'deluser') {
+      if (!confirm(email + ' hesabı ve tüm verisi KALICI olarak silinsin mi?')) return;
+      const rd = await api('deluser', { email }); if (rd.error) alert('Silinemedi: ' + rd.error); if (sel === email) sel = ''; load(); return;
+    }
     if (a === 'notify') {
       const text = prompt(email + ' kişisine gönderilecek bildirim:'); if (!text) return;
       const r0 = await api('notify', { email, text }); if (r0.error) alert('Gönderilemedi: ' + r0.error); load(); return;
