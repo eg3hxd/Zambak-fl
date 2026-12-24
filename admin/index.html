@@ -52,6 +52,17 @@ td.act button{margin-right:4px}
   </div>
 </header>
 <main>
+  <h2>Tasarım</h2>
+  <div id="designBox" style="background:#14181f;border:1px solid #2a3140;border-radius:12px;padding:14px;margin-bottom:6px">
+    <div id="themes" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px">
+      <label><input type="checkbox" id="dSnow"> Kar</label>
+      <label><input type="checkbox" id="dLights"> Yılbaşı ışıkları</label>
+      <label><input type="checkbox" id="dStars"> Yıldız parıltıları</label>
+      <button class="pri" id="dSave">Tasarımı herkese uygula</button><span class="mu" id="dMsg"></span>
+    </div>
+    <div class="mu" style="margin-top:8px;font-size:12px">Uygulamalar açılışta ve yaklaşık 30 saniyede bir yeni tasarımı alır. Tema seçince kar / ışık / yıldız kutuları temanın varsayılanına döner, sonra değiştirebilirsin.</div>
+  </div>
   <h2>Kullanıcılar</h2>
   <div class="scroll"><table id="users"><thead><tr><th>E-posta</th><th>Çiçek</th><th>Can</th><th>Durum</th><th>Son sulama</th><th>Bugün</th><th>Son görülme</th><th>İşlem</th></tr></thead><tbody></tbody></table></div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:24px 0 8px"><h2 id="logTitle" style="margin:0">Log</h2><span style="margin-left:auto"></span><button id="clearSel">Seçili kişinin logunu sil</button><button id="clearAll">Tüm logu sil</button><button id="delSel" style="color:#e0763a">Seçili kullanıcıyı sil</button><button id="notifyAll">Herkese bildirim</button></div>
@@ -103,10 +114,29 @@ function detail(e) {
   if (e.type === 'time_shift') return 'toplam ' + Math.round((e.shiftMs || 0) / 3600000) + ' sa';
   return '';
 }
+const THEMES = {
+  yilbasi: { n: 'Yılbaşı', g: ['#21456e', '#0a1430', '#ff8a8a'], snow: 1, lights: 1, stars: 1 },
+  pembe: { n: 'Tatlı Pembe', g: ['#4a2160', '#150d2c', '#ff9cc4'], snow: 0, lights: 0, stars: 1 },
+  gece: { n: 'Gece Mavisi', g: ['#173a6b', '#060d20', '#7cc4ff'], snow: 0, lights: 0, stars: 1 },
+  bahar: { n: 'Bahar', g: ['#236b52', '#09211c', '#9be3a4'], snow: 0, lights: 0, stars: 1 },
+  gunbatimi: { n: 'Gün Batımı', g: ['#8a2f55', '#1d0e2e', '#ffb27a'], snow: 0, lights: 0, stars: 1 },
+  sade: { n: 'Sade Siyah', g: ['#1c1c1f', '#000000', '#f0f0f0'], snow: 0, lights: 0, stars: 0 }
+};
+let DTHEME = 'yilbasi';
+function drawThemes() {
+  $('#themes').innerHTML = Object.keys(THEMES).map((k) => { const t = THEMES[k]; return '<button data-t="' + k + '" style="width:120px;padding:0;overflow:hidden;border-radius:12px;border:2px solid ' + (k === DTHEME ? '#7cc4ff' : '#2a3140') + ';background:none"><div style="height:54px;background:linear-gradient(160deg,' + t.g[0] + ',' + t.g[1] + ');position:relative"><i style="position:absolute;left:10px;bottom:10px;width:34px;height:10px;border-radius:9px;background:' + t.g[2] + '"></i></div><div style="padding:6px;font-size:12px;color:#dde">' + t.n + '</div></button>'; }).join('');
+}
+async function loadDesign() {
+  try { const d = await rpc('zm_get_design', {}); DTHEME = THEMES[d.theme] ? d.theme : 'yilbasi'; const t = THEMES[DTHEME];
+    $('#dSnow').checked = d.snow == null ? !!t.snow : !!d.snow; $('#dLights').checked = d.lights == null ? !!t.lights : !!d.lights; $('#dStars').checked = d.stars == null ? !!t.stars : !!d.stars; drawThemes(); } catch (e) {}
+}
+document.addEventListener('click', (ev) => { const b = ev.target.closest('#themes button'); if (!b) return; DTHEME = b.dataset.t; const t = THEMES[DTHEME]; $('#dSnow').checked = !!t.snow; $('#dLights').checked = !!t.lights; $('#dStars').checked = !!t.stars; drawThemes(); });
+$('#dSave').onclick = async () => { const r = await rpc('zm_admin_set_design', { p_key: KEY, p_design: { theme: DTHEME, snow: $('#dSnow').checked, lights: $('#dLights').checked, stars: $('#dStars').checked } }); $('#dMsg').textContent = r.ok ? 'Uygulandı ✔' : 'Hata'; setTimeout(() => $('#dMsg').textContent = '', 2500); };
 async function load() {
   if (!KEY) return;
   const [s, l] = await Promise.all([api('summary'), api('log?limit=300' + (sel ? '&email=' + encodeURIComponent(sel) : ''))]);
   $('#login').style.display = 'none';
+  if (!window.__dl) { window.__dl = 1; loadDesign(); }
   SHIFT = s.shiftMs;
   $('#clock').textContent = 'Sunucu saati: ' + fmt(s.now) + (s.shiftMs ? ' (TEST kaydırma ' + Math.round(s.shiftMs / 3600000) + ' sa)' : '');
   const tb = $('#users tbody');

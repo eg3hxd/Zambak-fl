@@ -192,3 +192,4 @@ grant execute on function zm_login(text, int), zm_state(text), zm_water(text), z
   zm_admin_summary(text), zm_admin_log(text, text, int), zm_admin_act(text, text, text), zm_admin_shift(text, numeric, boolean) to anon, authenticated;
 
 -- zm_admin_delete_user(p_key,p_email): live DB'ye migration ile eklendi (hesap + tum veri silme).
+-- zm_get_design() / zm_admin_set_design(p_key,p_design jsonb): tema ayari, zm_settings k='design' (migration ile eklendi)
