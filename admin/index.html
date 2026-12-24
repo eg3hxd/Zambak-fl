@@ -54,7 +54,7 @@ td.act button{margin-right:4px}
 <main>
   <h2>Kullanıcılar</h2>
   <div class="scroll"><table id="users"><thead><tr><th>E-posta</th><th>Çiçek</th><th>Can</th><th>Durum</th><th>Son sulama</th><th>Bugün</th><th>Son görülme</th><th>İşlem</th></tr></thead><tbody></tbody></table></div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:24px 0 8px"><h2 id="logTitle" style="margin:0">Log</h2><span style="margin-left:auto"></span><button id="clearSel">Seçili kişinin logunu sil</button><button id="clearAll">Tüm logu sil</button><button id="notifyAll">Herkese bildirim</button></div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:24px 0 8px"><h2 id="logTitle" style="margin:0">Log</h2><span style="margin-left:auto"></span><button id="clearSel">Seçili kişinin logunu sil</button><button id="clearAll">Tüm logu sil</button><button id="delSel" style="color:#e0763a">Seçili kullanıcıyı sil</button><button id="notifyAll">Herkese bildirim</button></div>
   <div class="scroll"><table class="log" id="log"><thead><tr><th>Zaman</th><th>Kişi</th><th>Olay</th><th>Detay</th><th></th></tr></thead><tbody></tbody></table></div>
 </main>
 <script>
@@ -147,6 +147,7 @@ $('#log').addEventListener('click', async (ev) => {
 });
 $('#clearAll').onclick = async () => { if (confirm('TÜM kullanıcıların log geçmişi silinsin mi? Geri alınamaz.')) { await api('clear', {}); load(); } };
 $('#clearSel').onclick = async () => { if (!sel) return alert('Önce kullanıcı listesinden bir kişiye tıkla.'); if (confirm(sel + ' kişisinin log geçmişi silinsin mi?')) { await api('clear', { email: sel }); load(); } };
+$('#delSel').onclick = async () => { if (!sel) return alert('Önce kullanıcı listesinden bir kişiye tıkla.'); if (!confirm(sel + ' hesabı ve tüm verisi KALICI olarak silinsin mi?')) return; const r = await api('deluser', { email: sel }); if (r.error) alert('Silinemedi: ' + r.error); sel = ''; load(); };
 $('#notifyAll').onclick = async () => { const text = prompt('Tüm kullanıcılara gönderilecek bildirim:'); if (!text) return; const r = await api('notify', { email: '*', text }); alert(r.error ? 'Gönderilemedi: ' + r.error : r.sent + ' kişiye gönderildi'); load(); };
 document.querySelectorAll('[data-h]').forEach((b) => b.onclick = async () => { await api('shift', { hours: +b.dataset.h }); load(); });
 document.querySelector('[data-r]').onclick = async () => { await api('shift', { reset: true }); load(); };
