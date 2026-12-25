@@ -58,10 +58,10 @@ td.act button{margin-right:4px}
     <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px">
       <label><input type="checkbox" id="dSnow"> Kar</label>
       <label><input type="checkbox" id="dLights"> Yılbaşı ışıkları</label>
-      <label><input type="checkbox" id="dStars"> Yıldız parıltıları</label>
+      <label><input type="checkbox" id="dBfly"> Kelebek</label>
       <button class="pri" id="dSave">Tasarımı herkese uygula</button><span class="mu" id="dMsg"></span>
     </div>
-    <div class="mu" style="margin-top:8px;font-size:12px">Uygulamalar açılışta ve yaklaşık 30 saniyede bir yeni tasarımı alır. Tema seçince kar / ışık / yıldız kutuları temanın varsayılanına döner, sonra değiştirebilirsin.</div>
+    <div class="mu" style="margin-top:8px;font-size:12px">Uygulamalar açılışta ve yaklaşık 30 saniyede bir yeni tasarımı alır. Tema seçince kar / ışık kutuları temanın varsayılanına döner, sonra değiştirebilirsin.</div>
   </div>
   <h2>Kullanıcılar</h2>
   <div class="scroll"><table id="users"><thead><tr><th>E-posta</th><th>Çiçek</th><th>Can</th><th>Durum</th><th>Son sulama</th><th>Bugün</th><th>Son görülme</th><th>İşlem</th></tr></thead><tbody></tbody></table></div>
@@ -115,23 +115,24 @@ function detail(e) {
   return '';
 }
 const THEMES = {
-  yilbasi: { n: 'Yılbaşı', g: ['#21456e', '#0a1430', '#ff8a8a'], snow: 1, lights: 1, stars: 1 },
-  pembe: { n: 'Tatlı Pembe', g: ['#4a2160', '#150d2c', '#ff9cc4'], snow: 0, lights: 0, stars: 1 },
-  gece: { n: 'Gece Mavisi', g: ['#173a6b', '#060d20', '#7cc4ff'], snow: 0, lights: 0, stars: 1 },
-  bahar: { n: 'Bahar', g: ['#236b52', '#09211c', '#9be3a4'], snow: 0, lights: 0, stars: 1 },
-  gunbatimi: { n: 'Gün Batımı', g: ['#8a2f55', '#1d0e2e', '#ffb27a'], snow: 0, lights: 0, stars: 1 },
-  sade: { n: 'Sade Siyah', g: ['#1c1c1f', '#000000', '#f0f0f0'], snow: 0, lights: 0, stars: 0 }
+  yilbasi: { n: 'Yılbaşı', g: ['#173f30', '#eef3ee', '#d9382f'], snow: 1, lights: 1 },
+  krem: { n: 'Krem', g: ['#f2e9d8', '#dcc9a3', '#e8553d'], snow: 0, lights: 0 },
+  gece: { n: 'Gece', g: ['#1c2745', '#121a30', '#f2c14e'], snow: 0, lights: 0 },
+  pembe: { n: 'Pembe', g: ['#f8dbe2', '#e9a9ba', '#d6336c'], snow: 0, lights: 0 },
+  bahar: { n: 'Bahar', g: ['#dcecd2', '#a8cd95', '#2f7d3b'], snow: 0, lights: 0 },
+  gunbatimi: { n: 'Gün Batımı', g: ['#f6c49a', '#cf7a4a', '#3a1608'], snow: 0, lights: 0 },
+  sade: { n: 'Sade', g: ['#efefef', '#cdcdcd', '#151515'], snow: 0, lights: 0 }
 };
 let DTHEME = 'yilbasi';
 function drawThemes() {
-  $('#themes').innerHTML = Object.keys(THEMES).map((k) => { const t = THEMES[k]; return '<button data-t="' + k + '" style="width:120px;padding:0;overflow:hidden;border-radius:12px;border:2px solid ' + (k === DTHEME ? '#7cc4ff' : '#2a3140') + ';background:none"><div style="height:54px;background:linear-gradient(160deg,' + t.g[0] + ',' + t.g[1] + ');position:relative"><i style="position:absolute;left:10px;bottom:10px;width:34px;height:10px;border-radius:9px;background:' + t.g[2] + '"></i></div><div style="padding:6px;font-size:12px;color:#dde">' + t.n + '</div></button>'; }).join('');
+  $('#themes').innerHTML = Object.keys(THEMES).map((k) => { const t = THEMES[k]; return '<button data-t="' + k + '" style="width:120px;padding:0;overflow:hidden;border-radius:12px;border:2px solid ' + (k === DTHEME ? '#7cc4ff' : '#2a3140') + ';background:none"><div style="height:54px;background:' + t.g[0] + ';position:relative"><div style="position:absolute;left:0;right:0;bottom:0;height:22px;background:' + t.g[1] + '"></div><i style="position:absolute;left:10px;bottom:6px;width:60px;height:10px;border-radius:5px;background:' + t.g[2] + '"></i></div><div style="padding:6px;font-size:12px;color:#dde">' + t.n + '</div></button>'; }).join('');
 }
 async function loadDesign() {
   try { const d = await rpc('zm_get_design', {}); DTHEME = THEMES[d.theme] ? d.theme : 'yilbasi'; const t = THEMES[DTHEME];
-    $('#dSnow').checked = d.snow == null ? !!t.snow : !!d.snow; $('#dLights').checked = d.lights == null ? !!t.lights : !!d.lights; $('#dStars').checked = d.stars == null ? !!t.stars : !!d.stars; drawThemes(); } catch (e) {}
+    $('#dSnow').checked = d.snow == null ? !!t.snow : !!d.snow; $('#dLights').checked = d.lights == null ? !!t.lights : !!d.lights; $('#dBfly').checked = d.bfly == null ? true : !!d.bfly; drawThemes(); } catch (e) {}
 }
-document.addEventListener('click', (ev) => { const b = ev.target.closest('#themes button'); if (!b) return; DTHEME = b.dataset.t; const t = THEMES[DTHEME]; $('#dSnow').checked = !!t.snow; $('#dLights').checked = !!t.lights; $('#dStars').checked = !!t.stars; drawThemes(); });
-$('#dSave').onclick = async () => { const r = await rpc('zm_admin_set_design', { p_key: KEY, p_design: { theme: DTHEME, snow: $('#dSnow').checked, lights: $('#dLights').checked, stars: $('#dStars').checked } }); $('#dMsg').textContent = r.ok ? 'Uygulandı ✔' : 'Hata'; setTimeout(() => $('#dMsg').textContent = '', 2500); };
+document.addEventListener('click', (ev) => { const b = ev.target.closest('#themes button'); if (!b) return; DTHEME = b.dataset.t; const t = THEMES[DTHEME]; $('#dSnow').checked = !!t.snow; $('#dLights').checked = !!t.lights; $('#dBfly').checked = true; drawThemes(); });
+$('#dSave').onclick = async () => { const r = await rpc('zm_admin_set_design', { p_key: KEY, p_design: { theme: DTHEME, snow: $('#dSnow').checked, lights: $('#dLights').checked, bfly: $('#dBfly').checked } }); $('#dMsg').textContent = r.ok ? 'Uygulandı ✔' : 'Hata'; setTimeout(() => $('#dMsg').textContent = '', 2500); };
 async function load() {
   if (!KEY) return;
   const [s, l] = await Promise.all([api('summary'), api('log?limit=300' + (sel ? '&email=' + encodeURIComponent(sel) : ''))]);
